@@ -1,13 +1,33 @@
-diff --git a/backend/.env b/backend/.env
-index 0f4322c..9520ea0 100644
---- a/backend/.env
-+++ b/backend/.env
-@@ -1,2 +1,4 @@
--MONGO_URL="mongodb://localhost:27017"
--DB_NAME="test_database"
-\ No newline at end of file
-+MONGO_URL=mongodb://admin:password@mongo-service:27017/
-+DB_NAME=test_db
-+EMERGENT_LLM_KEY=sk-emergent-b053b906a6e00E9Fd4
-+JWT_SECRET=voice-report-secret-key-2025-change-in-production
-\ No newline at end of file
+diff --git a/backend/server.py b/backend/server.py
+index e310420..ee3a98e 100644
+--- a/backend/server.py
++++ b/backend/server.py
+@@ -503,7 +503,9 @@ async def get_share_info(report_id: str, current_user: dict = Depends(get_curren
+ 
+ *Date:* {report['timestamp']}"""
+     
+-    whatsapp_url = f"whatsapp://send?text={message.replace(' ', '%20').replace('\n', '%0A')}"
++    import urllib.parse
++    encoded_message = urllib.parse.quote(message)
++    whatsapp_url = f"whatsapp://send?text={encoded_message}"
+     
+     return {
+         "whatsapp_url": whatsapp_url,
+diff --git a/model.patch b/model.patch
+index 6d657ad..e69de29 100644
+--- a/model.patch
++++ b/model.patch
+@@ -1,13 +0,0 @@
+-diff --git a/backend/.env b/backend/.env
+-index 0f4322c..9520ea0 100644
+---- a/backend/.env
+-+++ b/backend/.env
+-@@ -1,2 +1,4 @@
+--MONGO_URL="mongodb://localhost:27017"
+--DB_NAME="test_database"
+-\ No newline at end of file
+-+MONGO_URL=mongodb://admin:password@mongo-service:27017/
+-+DB_NAME=test_db
+-+EMERGENT_LLM_KEY=sk-emergent-b053b906a6e00E9Fd4
+-+JWT_SECRET=voice-report-secret-key-2025-change-in-production
+-\ No newline at end of file
