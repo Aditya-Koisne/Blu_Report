@@ -1,0 +1,13 @@
+diff --git a/backend/.env b/backend/.env
+index 0f4322c..9520ea0 100644
+--- a/backend/.env
++++ b/backend/.env
+@@ -1,2 +1,4 @@
+-MONGO_URL="mongodb://localhost:27017"
+-DB_NAME="test_database"
+\ No newline at end of file
++MONGO_URL=mongodb://admin:password@mongo-service:27017/
++DB_NAME=test_db
++EMERGENT_LLM_KEY=sk-emergent-b053b906a6e00E9Fd4
++JWT_SECRET=voice-report-secret-key-2025-change-in-production
+\ No newline at end of file
