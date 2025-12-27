@@ -503,7 +503,9 @@ async def get_share_info(report_id: str, current_user: dict = Depends(get_curren
 
 *Date:* {report['timestamp']}"""
     
-    whatsapp_url = f"whatsapp://send?text={message.replace(' ', '%20').replace('\n', '%0A')}"
+    import urllib.parse
+    encoded_message = urllib.parse.quote(message)
+    whatsapp_url = f"whatsapp://send?text={encoded_message}"
     
     return {
         "whatsapp_url": whatsapp_url,
