@@ -162,7 +162,7 @@ export default function RecordScreen() {
     try {
       // Convert audio to base64
       const audioBase64 = await FileSystem.readAsStringAsync(audioUri, {
-        encoding: FileSystem.EncodingType.Base64,
+        encoding: 'base64',
       });
 
       // Create report
