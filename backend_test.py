@@ -451,7 +451,7 @@ class VoiceReportTester:
         # Report workflow tests
         self.test_create_report()
         self.test_get_report_details()
-        self.test_process_report()
+        self.test_accept_transcript()
         self.test_list_reports_worker()
         self.test_list_reports_contractor()
         self.test_update_report()
