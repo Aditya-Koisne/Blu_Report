@@ -1,10 +1,8 @@
 package com.blureport.service;
 
-import com.theokanning.openai.audio.TranscriptionRequest;
-import com.theokanning.openai.completion.chat.ChatCompletionRequest;
-import com.theokanning.openai.completion.chat.ChatMessage;
-import com.theokanning.openai.completion.chat.ChatMessageRole;
-import com.theokanning.openai.service.OpenAiService;
+import okhttp3.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,15 +12,16 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Base64;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class OpenAIService {
     
     private static final Logger logger = LoggerFactory.getLogger(OpenAIService.class);
+    private static final String OPENAI_API_URL = "https://api.openai.com/v1";
     
     @Value("${openai.api-key}")
     private String apiKey;
@@ -33,13 +32,17 @@ public class OpenAIService {
     @Value("${openai.gpt-model}")
     private String gptModel;
     
-    private OpenAiService openAiService;
+    private OkHttpClient httpClient;
     
-    private OpenAiService getOpenAiService() {
-        if (openAiService == null) {
-            openAiService = new OpenAiService(apiKey, Duration.ofSeconds(60));
+    private OkHttpClient getHttpClient() {
+        if (httpClient == null) {
+            httpClient = new OkHttpClient.Builder()
+                    .connectTimeout(60, TimeUnit.SECONDS)
+                    .writeTimeout(60, TimeUnit.SECONDS)
+                    .readTimeout(60, TimeUnit.SECONDS)
+                    .build();
         }
-        return openAiService;
+        return httpClient;
     }
     
     public String transcribeAudio(String audioBase64, String language) throws IOException {
@@ -52,23 +55,38 @@ public class OpenAIService {
         }
         
         try {
-            TranscriptionRequest transcriptionRequest = TranscriptionRequest.builder()
-                    .model(whisperModel)
-                    .language(language) // Pass the selected language
+            RequestBody requestBody = new MultipartBody.Builder()
+                    .setType(MultipartBody.FORM)
+                    .addFormDataPart("file", tempFile.getName(),
+                            RequestBody.create(tempFile, MediaType.parse("audio/m4a")))
+                    .addFormDataPart("model", whisperModel)
+                    .addFormDataPart("language", language)
                     .build();
             
-            String transcript = getOpenAiService()
-                    .createTranscription(transcriptionRequest, tempFile)
-                    .getText();
+            Request request = new Request.Builder()
+                    .url(OPENAI_API_URL + "/audio/transcriptions")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .post(requestBody)
+                    .build();
             
-            logger.info("Transcription complete: {}", transcript.substring(0, Math.min(100, transcript.length())));
-            return transcript;
+            try (Response response = getHttpClient().newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    throw new IOException("Whisper API call failed: " + response.code() + " - " + response.body().string());
+                }
+                
+                String responseBody = response.body().string();
+                JSONObject json = new JSONObject(responseBody);
+                String transcript = json.getString("text");
+                
+                logger.info("Transcription complete: {}", transcript.substring(0, Math.min(100, transcript.length())));
+                return transcript;
+            }
         } finally {
             tempFile.delete();
         }
     }
     
-    public Map<String, Object> generateReport(String transcript) {
+    public Map<String, Object> generateReport(String transcript) throws IOException {
         String prompt = "Extract structured information from this work report transcript:\n\n" +
             transcript + "\n\n" +
             "Provide the following in JSON format:\n" +
@@ -82,43 +100,73 @@ public class OpenAIService {
             "}\n\n" +
             "Respond ONLY with valid JSON, no other text.";
         
-        List<ChatMessage> messages = new ArrayList<>();
-        messages.add(new ChatMessage(ChatMessageRole.SYSTEM.value(), 
-            "You are a helpful assistant that structures work reports from voice transcriptions. Extract key information and format it properly."));
-        messages.add(new ChatMessage(ChatMessageRole.USER.value(), prompt));
+        JSONObject requestJson = new JSONObject();
+        requestJson.put("model", gptModel);
         
-        ChatCompletionRequest chatRequest = ChatCompletionRequest.builder()
-                .model(gptModel)
-                .messages(messages)
+        JSONArray messages = new JSONArray();
+        messages.put(new JSONObject()
+                .put("role", "system")
+                .put("content", "You are a helpful assistant that structures work reports from voice transcriptions. Extract key information and format it properly."));
+        messages.put(new JSONObject()
+                .put("role", "user")
+                .put("content", prompt));
+        
+        requestJson.put("messages", messages);
+        
+        RequestBody requestBody = RequestBody.create(
+                requestJson.toString(),
+                MediaType.parse("application/json")
+        );
+        
+        Request request = new Request.Builder()
+                .url(OPENAI_API_URL + "/chat/completions")
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .post(requestBody)
                 .build();
         
-        String response = getOpenAiService()
-                .createChatCompletion(chatRequest)
-                .getChoices().get(0)
-                .getMessage()
-                .getContent();
-        
-        // Parse JSON response
-        try {
-            response = response.trim();
-            if (response.contains("```json")) {
-                response = response.split("```json")[1].split("```")[0].trim();
-            } else if (response.contains("```")) {
-                response = response.split("```")[1].split("```")[0].trim();
+        try (Response response = getHttpClient().newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                throw new IOException("GPT API call failed: " + response.code() + " - " + response.body().string());
             }
             
-            return new com.fasterxml.jackson.databind.ObjectMapper().readValue(response, Map.class);
-        } catch (Exception e) {
-            logger.error("Error parsing JSON response", e);
-            // Return fallback
-            return Map.of(
-                "job_title", "Work Report",
-                "summary", transcript,
-                "materials", "N/A",
-                "location", "N/A",
-                "issues", "N/A",
-                "next_steps", "N/A"
-            );
+            String responseBody = response.body().string();
+            JSONObject responseJson = new JSONObject(responseBody);
+            String content = responseJson.getJSONArray("choices")
+                    .getJSONObject(0)
+                    .getJSONObject("message")
+                    .getString("content");
+            
+            // Parse JSON response
+            try {
+                content = content.trim();
+                if (content.contains("```json")) {
+                    content = content.split("```json")[1].split("```")[0].trim();
+                } else if (content.contains("```")) {
+                    content = content.split("```")[1].split("```")[0].trim();
+                }
+                
+                JSONObject reportJson = new JSONObject(content);
+                
+                // Convert to Map
+                Map<String, Object> resultMap = new HashMap<>();
+                for (String key : reportJson.keySet()) {
+                    resultMap.put(key, reportJson.get(key));
+                }
+                return resultMap;
+                
+            } catch (Exception e) {
+                logger.error("Error parsing JSON response", e);
+                // Return fallback
+                Map<String, Object> fallback = new HashMap<>();
+                fallback.put("job_title", "Work Report");
+                fallback.put("summary", transcript);
+                fallback.put("materials", "N/A");
+                fallback.put("location", "N/A");
+                fallback.put("issues", "N/A");
+                fallback.put("next_steps", "N/A");
+                return fallback;
+            }
         }
     }
 }
