@@ -209,9 +209,9 @@ class VoiceReportTester:
             headers = {"Authorization": f"Bearer {self.worker_token}"}
             
             report_data = {
-                "audio_base64": self.generate_dummy_audio_base64(),
-                "photos_base64": [self.generate_dummy_photo_base64(), self.generate_dummy_photo_base64()],
-                "gps_coords": {"latitude": 28.6139, "longitude": 77.2090},  # Delhi coordinates
+                "audioBase64": self.generate_dummy_audio_base64(),  # camelCase
+                "photosBase64": [self.generate_dummy_photo_base64(), self.generate_dummy_photo_base64()],  # camelCase
+                "gpsCoords": {"latitude": 28.6139, "longitude": 77.2090},  # camelCase, Delhi coordinates
                 "timestamp": datetime.now().isoformat(),
                 "transcriptLanguage": "hi"  # Hindi language for transcription
             }
@@ -222,7 +222,7 @@ class VoiceReportTester:
                 data = response.json()
                 if "report_id" in data and "status" in data:
                     self.report_id = data["report_id"]
-                    self.log_test("Create Report", True, f"Report created with ID: {self.report_id}")
+                    self.log_test("Create Report", True, f"Report created with ID: {self.report_id}, status: {data['status']}")
                     return True
                 else:
                     self.log_test("Create Report", False, "Missing report_id or status in response", data)
