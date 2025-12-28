@@ -210,7 +210,8 @@ class VoiceReportTester:
                 "audio_base64": self.generate_dummy_audio_base64(),
                 "photos_base64": [self.generate_dummy_photo_base64(), self.generate_dummy_photo_base64()],
                 "gps_coords": {"latitude": 28.6139, "longitude": 77.2090},  # Delhi coordinates
-                "timestamp": datetime.now().isoformat()
+                "timestamp": datetime.now().isoformat(),
+                "transcriptLanguage": "hi"  # Hindi language for transcription
             }
             
             response = requests.post(f"{self.base_url}/reports/create", json=report_data, headers=headers)
