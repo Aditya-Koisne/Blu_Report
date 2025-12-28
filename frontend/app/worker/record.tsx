@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Audio } from 'expo-av';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import * as FileSystem from 'expo-file-system';
+import { readAsStringAsync } from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import axios from 'axios';
 
@@ -179,8 +179,8 @@ export default function RecordScreen() {
 
     setLoading(true);
     try {
-      // Convert audio to base64
-      const audioBase64 = await FileSystem.readAsStringAsync(audioUri, {
+      // Convert audio to base64 using legacy API
+      const audioBase64 = await readAsStringAsync(audioUri, {
         encoding: 'base64',
       });
 
