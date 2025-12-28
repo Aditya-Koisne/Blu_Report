@@ -257,29 +257,29 @@ class VoiceReportTester:
             self.log_test("Get Report Details", False, f"Error: {str(e)}")
             return False
     
-    def test_process_report(self):
-        """Test processing report (transcription and AI generation)"""
+    def test_accept_transcript(self):
+        """Test accepting transcript and triggering AI generation"""
         if not self.worker_token or not self.report_id:
-            self.log_test("Process Report", False, "No worker token or report ID available")
+            self.log_test("Accept Transcript", False, "No worker token or report ID available")
             return False
         
         try:
             headers = {"Authorization": f"Bearer {self.worker_token}"}
-            response = requests.post(f"{self.base_url}/reports/{self.report_id}/process", headers=headers)
+            response = requests.post(f"{self.base_url}/reports/{self.report_id}/accept-transcript", headers=headers)
             
             if response.status_code == 200:
                 data = response.json()
                 if "status" in data:
-                    self.log_test("Process Report", True, f"Report processing completed, status: {data['status']}")
+                    self.log_test("Accept Transcript", True, f"Transcript accepted, status: {data['status']}")
                     return True
                 else:
-                    self.log_test("Process Report", False, "Missing status in response", data)
+                    self.log_test("Accept Transcript", False, "Missing status in response", data)
                     return False
             else:
-                self.log_test("Process Report", False, f"Status code: {response.status_code}", response.text)
+                self.log_test("Accept Transcript", False, f"Status code: {response.status_code}", response.text)
                 return False
         except Exception as e:
-            self.log_test("Process Report", False, f"Error: {str(e)}")
+            self.log_test("Accept Transcript", False, f"Error: {str(e)}")
             return False
     
     def test_list_reports_worker(self):
