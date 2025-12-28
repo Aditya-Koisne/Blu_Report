@@ -332,4 +332,21 @@ public class ReportService {
             "message", message
         );
     }
+    
+    public byte[] generatePdfReport(String reportId, User user) throws IOException {
+        Report report = getReport(reportId, user);
+        
+        // Get worker name
+        String workerName = "Unknown";
+        try {
+            com.blureport.model.User worker = userRepository.findById(report.getUserId()).orElse(null);
+            if (worker != null) {
+                workerName = worker.getName();
+            }
+        } catch (Exception e) {
+            logger.error("Error getting worker name", e);
+        }
+        
+        return pdfService.generateReportPdf(report, workerName);
+    }
 }
