@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,15 +17,35 @@ import axios from 'axios';
 
 const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
+interface Language {
+  code: string;
+  name: string;
+}
+
 export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState<'worker' | 'contractor'>('worker');
   const [orgName, setOrgName] = useState('');
+  const [primaryLanguage, setPrimaryLanguage] = useState('en');
+  const [languages, setLanguages] = useState<Language[]>([]);
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
+
+  useEffect(() => {
+    loadLanguages();
+  }, []);
+
+  const loadLanguages = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/api/languages`);
+      setLanguages(response.data.languages);
+    } catch (error) {
+      console.error('Error loading languages:', error);
+    }
+  };
 
   const handleRegister = async () => {
     if (!email || !password || !name || !orgName) {
@@ -40,7 +60,8 @@ export default function Register() {
         password,
         name,
         role,
-        org_name: orgName,
+        orgName: orgName,
+        primaryLanguage,
       });
 
       await login(response.data.token, response.data.user);
@@ -130,6 +151,32 @@ export default function Register() {
               autoCapitalize="words"
             />
 
+            {/* Blu-Report: Primary Language Selection */}
+            <View style={styles.languageSection}>
+              <Text style={styles.languageLabel}>Select the language you speak at work:</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.languageScroll}>
+                {languages.map((lang) => (
+                  <TouchableOpacity
+                    key={lang.code}
+                    style={[
+                      styles.languageChip,
+                      primaryLanguage === lang.code && styles.languageChipActive,
+                    ]}
+                    onPress={() => setPrimaryLanguage(lang.code)}
+                  >
+                    <Text
+                      style={[
+                        styles.languageChipText,
+                        primaryLanguage === lang.code && styles.languageChipTextActive,
+                      ]}
+                    >
+                      {lang.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+
             <TouchableOpacity
               style={[styles.button, loading && styles.buttonDisabled]}
               onPress={handleRegister}
@@ -218,6 +265,39 @@ const styles = StyleSheet.create({
     color: '#1A1A1A',
     borderWidth: 1,
     borderColor: '#E0E0E0',
+  },
+  languageSection: {
+    marginTop: 8,
+  },
+  languageLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+    marginBottom: 12,
+  },
+  languageScroll: {
+    marginBottom: 8,
+  },
+  languageChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  languageChipActive: {
+    backgroundColor: '#007AFF',
+    borderColor: '#007AFF',
+  },
+  languageChipText: {
+    fontSize: 14,
+    color: '#666',
+    fontWeight: '500',
+  },
+  languageChipTextActive: {
+    color: '#FFFFFF',
   },
   button: {
     backgroundColor: '#007AFF',
