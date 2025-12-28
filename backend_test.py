@@ -267,7 +267,22 @@ class VoiceReportTester:
         
         try:
             headers = {"Authorization": f"Bearer {self.worker_token}"}
-            response = requests.post(f"{self.base_url}/reports/{self.report_id}/accept-transcript", headers=headers)
+            
+            # First get the report to see if it has a transcript
+            get_response = requests.get(f"{self.base_url}/reports/{self.report_id}", headers=headers)
+            if get_response.status_code != 200:
+                self.log_test("Accept Transcript", False, "Could not get report details", get_response.text)
+                return False
+            
+            report_data = get_response.json()
+            
+            # Accept transcript with cleaned text
+            accept_data = {
+                "transcriptClean": "यह एक परीक्षण रिपोर्ट है। आज हमने निर्माण कार्य पूरा किया।"  # Hindi test transcript
+            }
+            
+            response = requests.post(f"{self.base_url}/reports/{self.report_id}/accept-transcript", 
+                                   json=accept_data, headers=headers)
             
             if response.status_code == 200:
                 data = response.json()
