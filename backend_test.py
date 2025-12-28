@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 
 # Backend URL from environment
-BACKEND_URL = "https://voicereport-1.preview.emergentagent.com/api"
+BACKEND_URL = "http://localhost:8001/api"
 
 class VoiceReportTester:
     def __init__(self):
