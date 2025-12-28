@@ -78,7 +78,8 @@ class VoiceReportTester:
                 "password": "SecurePass123!",
                 "name": "राज कुमार",  # Hindi name
                 "role": "worker",
-                "org_name": "ABC Construction Ltd"
+                "org_name": "ABC Construction Ltd",
+                "primaryLanguage": "hi"  # Hindi language code
             }
             
             response = requests.post(f"{self.base_url}/auth/register", json=worker_data)
