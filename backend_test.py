@@ -78,7 +78,7 @@ class VoiceReportTester:
                 "password": "SecurePass123!",
                 "name": "राज कुमार",  # Hindi name
                 "role": "worker",
-                "org_name": "ABC Construction Ltd",
+                "orgName": "ABC Construction Ltd",  # camelCase
                 "primaryLanguage": "hi"  # Hindi language code
             }
             
@@ -89,7 +89,7 @@ class VoiceReportTester:
                 if "token" in data and "user" in data:
                     self.worker_token = data["token"]
                     self.worker_user_id = data["user"]["id"]
-                    self.org_id = data["user"]["org_id"]
+                    self.org_id = data["user"]["orgId"]  # Assuming camelCase response
                     self.log_test("Worker Registration", True, f"Worker registered: {data['user']['name']}")
                     return True
                 else:
