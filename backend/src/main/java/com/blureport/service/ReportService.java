@@ -291,6 +291,9 @@ public class ReportService {
         return reportRepository.save(report);
     }
     
+    @Autowired
+    private PdfService pdfService;
+    
     public Map<String, String> getShareInfo(String reportId, User user) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new RuntimeException("Report not found"));

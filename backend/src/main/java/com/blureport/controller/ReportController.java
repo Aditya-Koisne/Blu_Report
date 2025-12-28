@@ -107,4 +107,25 @@ public class ReportController {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
         }
     }
+    
+    @GetMapping("/{reportId}/pdf")
+    public ResponseEntity<byte[]> downloadPdf(
+            @PathVariable String reportId,
+            @AuthenticationPrincipal User user) {
+        try {
+            Report report = reportService.getReport(reportId, user);
+            byte[] pdfBytes = reportService.generatePdfReport(reportId, user);
+            
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            headers.setContentDispositionFormData("attachment", "report_" + reportId + ".pdf");
+            headers.setContentLength(pdfBytes.length);
+            
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .body(pdfBytes);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(null);
+        }
+    }
 }
