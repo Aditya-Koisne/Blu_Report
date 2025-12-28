@@ -147,7 +147,8 @@ class VoiceReportTester:
                 **login_data,
                 "name": "लॉगिन टेस्ट",
                 "role": "worker",
-                "org_name": "Test Construction"
+                "orgName": "Test Construction",  # camelCase
+                "primaryLanguage": "hi"
             }
             
             reg_response = requests.post(f"{self.base_url}/auth/register", json=register_data)
