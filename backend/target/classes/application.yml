@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: blu-report-api
+  
+  data:
+    mongodb:
+      uri: ${MONGO_URL:mongodb://localhost:27017/test_db}
+      database: ${DB_NAME:test_db}
+  
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+server:
+  port: 8001
+  servlet:
+    context-path: /api
+
+jwt:
+  secret: ${JWT_SECRET:voice-report-secret-key-2025-change-in-production}
+  expiration: 2592000000 # 30 days in milliseconds
+
+openai:
+  api-key: ${EMERGENT_LLM_KEY:}
+  whisper-model: whisper-1
+  gpt-model: gpt-5.2
+
+blu-report:
+  supported-languages:
+    - code: en
+      name: English
+    - code: hi
+      name: Hindi
+    - code: kn
+      name: Kannada
+    - code: ta
+      name: Tamil
+    - code: te
+      name: Telugu
+    - code: mr
+      name: Marathi
+
+logging:
+  level:
+    com.blureport: INFO
+    org.springframework.data.mongodb: INFO
