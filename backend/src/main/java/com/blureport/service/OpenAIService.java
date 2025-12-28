@@ -69,24 +69,18 @@ public class OpenAIService {
     }
     
     public Map<String, Object> generateReport(String transcript) {
-        String prompt = String.format(
-            """Extract structured information from this work report transcript:
-            
-            %s
-            
-            Provide the following in JSON format:
-            {
-              "job_title": "Brief title of the work done",
-              "summary": "Detailed summary of work completed",
-              "materials": "List of materials used",
-              "location": "Work location mentioned",
-              "issues": "Any problems or issues reported",
-              "next_steps": "Recommended next actions"
-            }
-            
-            Respond ONLY with valid JSON, no other text.""",
-            transcript
-        );
+        String prompt = "Extract structured information from this work report transcript:\\n\\n" +
+            transcript + "\\n\\n" +
+            "Provide the following in JSON format:\\n" +
+            "{\\n" +
+            "  \\"job_title\\": \\"Brief title of the work done\\",\\n" +
+            "  \\"summary\\": \\"Detailed summary of work completed\\",\\n" +
+            "  \\"materials\\": \\"List of materials used\\",\\n" +
+            "  \\"location\\": \\"Work location mentioned\\",\\n" +
+            "  \\"issues\\": \\"Any problems or issues reported\\",\\n" +
+            "  \\"next_steps\\": \\"Recommended next actions\\"\\n" +
+            "}\\n\\n" +
+            "Respond ONLY with valid JSON, no other text.";
         
         List<ChatMessage> messages = new ArrayList<>();
         messages.add(new ChatMessage(ChatMessageRole.SYSTEM.value(), 
