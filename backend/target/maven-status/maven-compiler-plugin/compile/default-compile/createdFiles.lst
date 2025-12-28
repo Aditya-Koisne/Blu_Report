@@ -1,0 +1,10 @@
+com/blureport/dto/UserDto.class
+com/blureport/controller/AuthController.class
+com/blureport/dto/RegisterRequest.class
+com/blureport/dto/LoginRequest.class
+com/blureport/service/AuthService.class
+com/blureport/dto/AuthResponse.class
+com/blureport/repository/OrganizationRepository.class
+com/blureport/model/User.class
+com/blureport/model/Organization.class
+com/blureport/repository/UserRepository.class
