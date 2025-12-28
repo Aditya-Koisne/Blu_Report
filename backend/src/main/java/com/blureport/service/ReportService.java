@@ -97,49 +97,51 @@ public class ReportService {
      * User must review before generating report
      */
     private void transcribeAudio(Report report) {
-        try {
-            if (report.getAudioId() == null) {
-                return;
-            }
-            
-            // Get audio from GridFS
-            GridFSFile gridFSFile = gridFsTemplate.findOne(
-                org.springframework.data.mongodb.core.query.Query.query(
-                    org.springframework.data.mongodb.core.query.Criteria.where("_id")
-                        .is(new ObjectId(report.getAudioId()))
-                )
-            );
-            
-            if (gridFSFile == null) {
-                logger.error("Audio file not found: {}", report.getAudioId());
+        new Thread(() -> {
+            try {
+                if (report.getAudioId() == null) {
+                    return;
+                }
+                
+                // Get audio from GridFS
+                GridFSFile gridFSFile = gridFsTemplate.findOne(
+                    org.springframework.data.mongodb.core.query.Query.query(
+                        org.springframework.data.mongodb.core.query.Criteria.where("_id")
+                            .is(new ObjectId(report.getAudioId()))
+                    )
+                );
+                
+                if (gridFSFile == null) {
+                    logger.error("Audio file not found: {}", report.getAudioId());
+                    report.setStatus("failed");
+                    reportRepository.save(report);
+                    return;
+                }
+                
+                // Read audio bytes
+                byte[] audioBytes = gridFSBucket.openDownloadStream(gridFSFile.getObjectId())
+                    .readAllBytes();
+                String audioBase64 = Base64.getEncoder().encodeToString(audioBytes);
+                
+                // Transcribe with selected language
+                String transcript = openAIService.transcribeAudio(
+                    audioBase64, 
+                    report.getTranscriptLanguage()
+                );
+                
+                report.setTranscriptRaw(transcript);
+                report.setTranscriptClean(transcript);
+                report.setStatus("transcript_ready"); // Blu-Report: Ready for user review
+                reportRepository.save(report);
+                
+                logger.info("Transcription complete for report: {}", report.getId());
+                
+            } catch (Exception e) {
+                logger.error("Error transcribing audio for report: {}", report.getId(), e);
                 report.setStatus("failed");
                 reportRepository.save(report);
-                return;
             }
-            
-            // Read audio bytes
-            byte[] audioBytes = gridFSBucket.openDownloadStream(gridFSFile.getObjectId())
-                .readAllBytes();
-            String audioBase64 = Base64.getEncoder().encodeToString(audioBytes);
-            
-            // Transcribe with selected language
-            String transcript = openAIService.transcribeAudio(
-                audioBase64, 
-                report.getTranscriptLanguage()
-            );
-            
-            report.setTranscriptRaw(transcript);
-            report.setTranscriptClean(transcript);
-            report.setStatus("transcript_ready"); // Blu-Report: Ready for user review
-            reportRepository.save(report);
-            
-            logger.info("Transcription complete for report: {}", report.getId());
-            
-        } catch (Exception e) {
-            logger.error("Error transcribing audio for report: {}", report.getId(), e);
-            report.setStatus("failed");
-            reportRepository.save(report);
-        }
+        }).start();
     }
     
     /**
@@ -178,20 +180,22 @@ public class ReportService {
      * This is ONLY called after user acceptance
      */
     private void generateReport(Report report) {
-        try {
-            Map<String, Object> reportJson = openAIService.generateReport(report.getTranscriptClean());
-            
-            report.setReportJson(reportJson);
-            report.setStatus("complete");
-            reportRepository.save(report);
-            
-            logger.info("Report generation complete for: {}", report.getId());
-            
-        } catch (Exception e) {
-            logger.error("Error generating report: {}", report.getId(), e);
-            report.setStatus("failed");
-            reportRepository.save(report);
-        }
+        new Thread(() -> {
+            try {
+                Map<String, Object> reportJson = openAIService.generateReport(report.getTranscriptClean());
+                
+                report.setReportJson(reportJson);
+                report.setStatus("complete");
+                reportRepository.save(report);
+                
+                logger.info("Report generation complete for: {}", report.getId());
+                
+            } catch (Exception e) {
+                logger.error("Error generating report: {}", report.getId(), e);
+                report.setStatus("failed");
+                reportRepository.save(report);
+            }
+        }).start();
     }
     
     public Report getReport(String reportId, User user) throws IOException {
