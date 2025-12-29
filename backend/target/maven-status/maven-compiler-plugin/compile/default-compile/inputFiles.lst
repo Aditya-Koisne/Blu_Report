@@ -6,6 +6,7 @@
 /app/backend/src/main/java/com/blureport/service/ReportService.java
 /app/backend/src/main/java/com/blureport/dto/CreateReportRequest.java
 /app/backend/src/main/java/com/blureport/config/SecurityConfig.java
+/app/backend/src/main/java/com/blureport/service/PdfService.java
 /app/backend/src/main/java/com/blureport/security/JwtAuthenticationFilter.java
 /app/backend/src/main/java/com/blureport/dto/LoginRequest.java
 /app/backend/src/main/java/com/blureport/model/Organization.java

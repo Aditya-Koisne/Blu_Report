@@ -8,6 +8,7 @@ import {
   Linking,
   Share as RNShare,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../../contexts/AuthContext';
@@ -72,6 +73,45 @@ export default function ShareScreen() {
     }
   };
 
+  const handleDownloadPdf = async () => {
+    try {
+      // For web platform
+      if (Platform.OS === 'web') {
+        const pdfUrl = `${API_URL}/api/reports/${id}/pdf`;
+        const link = document.createElement('a');
+        link.href = pdfUrl;
+        link.download = `report_${id}.pdf`;
+        link.target = '_blank';
+        
+        // Add auth header via fetch
+        const response = await fetch(pdfUrl, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+        
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          link.href = url;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+        } else {
+          Alert.alert('Error', 'Failed to download PDF');
+        }
+      } else {
+        // For mobile, open in browser
+        const pdfUrl = `${API_URL}/api/reports/${id}/pdf`;
+        Linking.openURL(pdfUrl);
+      }
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      Alert.alert('Error', 'Failed to download PDF');
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -93,7 +133,8 @@ export default function ShareScreen() {
 
       <View style={styles.content}>
         <Ionicons name="share-social-outline" size={80} color="#007AFF" />
-        <Text style={styles.heading}>Share your work report</Text>
+        <Text style={styles.heading}>Blu-Report</Text>
+        <Text style={styles.subheading}>Share your work report</Text>
         <Text style={styles.subtext}>Choose how you'd like to share this report</Text>
 
         {/* Preview */}
@@ -114,6 +155,11 @@ export default function ShareScreen() {
           <TouchableOpacity style={styles.shareButton} onPress={handleGenericShare}>
             <Ionicons name="share-outline" size={28} color="#007AFF" />
             <Text style={styles.shareButtonText}>Share via Other Apps</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pdfButton} onPress={handleDownloadPdf}>
+            <Ionicons name="document-text" size={28} color="#FF9500" />
+            <Text style={styles.pdfButtonText}>Download PDF Report</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -160,10 +206,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heading: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
+    color: '#007AFF',
+    marginTop: 16,
+    textAlign: 'center',
+  },
+  subheading: {
+    fontSize: 20,
+    fontWeight: '600',
     color: '#1A1A1A',
-    marginTop: 24,
+    marginTop: 8,
     textAlign: 'center',
   },
   subtext: {
