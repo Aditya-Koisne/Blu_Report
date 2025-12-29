@@ -50,7 +50,6 @@ export default function ShareScreen() {
       if (canOpen) {
         await Linking.openURL(shareData.whatsapp_url);
       } else {
-        // Fallback to generic share
         await RNShare.share({
           message: shareData.message,
         });
@@ -75,15 +74,8 @@ export default function ShareScreen() {
 
   const handleDownloadPdf = async () => {
     try {
-      // For web platform
       if (Platform.OS === 'web') {
         const pdfUrl = `${API_URL}/api/reports/${id}/pdf`;
-        const link = document.createElement('a');
-        link.href = pdfUrl;
-        link.download = `report_${id}.pdf`;
-        link.target = '_blank';
-        
-        // Add auth header via fetch
         const response = await fetch(pdfUrl, {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -93,7 +85,9 @@ export default function ShareScreen() {
         if (response.ok) {
           const blob = await response.blob();
           const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
           link.href = url;
+          link.download = `blu-report_${id}.pdf`;
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
@@ -102,7 +96,6 @@ export default function ShareScreen() {
           Alert.alert('Error', 'Failed to download PDF');
         }
       } else {
-        // For mobile, open in browser
         const pdfUrl = `${API_URL}/api/reports/${id}/pdf`;
         Linking.openURL(pdfUrl);
       }
@@ -122,7 +115,6 @@ export default function ShareScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
@@ -137,7 +129,6 @@ export default function ShareScreen() {
         <Text style={styles.subheading}>Share your work report</Text>
         <Text style={styles.subtext}>Choose how you'd like to share this report</Text>
 
-        {/* Preview */}
         {shareData && (
           <View style={styles.preview}>
             <Text style={styles.previewTitle}>Preview:</Text>
@@ -145,7 +136,6 @@ export default function ShareScreen() {
           </View>
         )}
 
-        {/* Share Buttons */}
         <View style={styles.buttons}>
           <TouchableOpacity style={styles.whatsappButton} onPress={handleWhatsAppShare}>
             <Ionicons name="logo-whatsapp" size={32} color="#FFFFFF" />
@@ -275,6 +265,22 @@ const styles = StyleSheet.create({
   },
   shareButtonText: {
     color: '#007AFF',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  pdfButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    borderWidth: 2,
+    borderColor: '#FF9500',
+  },
+  pdfButtonText: {
+    color: '#FF9500',
     fontSize: 18,
     fontWeight: '600',
   },
